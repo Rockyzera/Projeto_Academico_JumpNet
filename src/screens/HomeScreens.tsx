@@ -12,7 +12,7 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <Image
         style={styles.logo} 
-        source={require('../../assets/images/logo.jpg')} 
+        source={require('../../assets/images/logo.png')} 
       />  
 
       <Text style={styles.titulo}>JumpNet</Text>
@@ -44,29 +44,29 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   logo: {
-    width: 180,   
-    height: 180,  
+    width: 250,   // Aumentado de 180 para 250
+    height: 250,  // Aumentado de 180 para 250
     resizeMode: 'contain',
-    marginBottom: 30,
-    // Sombra ajustada para o tom Laranja
+    marginBottom: 20, // Reduzi um pouco o espaço para o texto subir
+    // Efeito de brilho (Glow) reforçado
     shadowColor: "#FF9500",
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 15,
+    shadowOpacity: 0.6, // Aumentado para brilhar mais
+    shadowRadius: 20,   // Aumentado para espalhar mais o brilho
   },
   titulo: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    fontSize: 36, // Aumentado levemente para acompanhar a logo
+    fontWeight: '900', // Deixei um pouco mais "black"
     color: '#FFFFFF',
     textAlign: 'center',
-    marginTop: 10,
+    marginTop: 0,
   },
   subtitulo: {
     fontSize: 16,
-    color: '#E2E8F0',
+    color: '#94A3B8', // Mudei para um cinza mais suave (Slate 400)
     textAlign: 'center',
     marginTop: 5,
-    marginBottom: 40,
+    marginBottom: 50, // Mais espaço antes dos botões
   },
   botaoLogin: {
     backgroundColor: 'transparent',
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     width: '80%',
     borderRadius: 25,
     borderWidth: 2,
-    borderColor: '#FF9500', // Laranja vibrante para borda
+    borderColor: '#FF9500', 
     marginBottom: 15,
   },
   textoBotaoLogin: {
@@ -84,10 +84,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   botaoRegistro: {
-    backgroundColor: '#FF9500', // Laranja vibrante para preenchimento
+    backgroundColor: '#FF9500', 
     paddingVertical: 15,
     width: '80%',
     borderRadius: 25,
+    // Sombra leve no botão para dar profundidade
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
   },
   textoBotaoRegistro: {
     color: '#FFFFFF', 

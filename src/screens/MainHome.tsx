@@ -1,16 +1,17 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { onValue, push, ref, serverTimestamp } from "firebase/database";
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Easing,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Animated,
+    Easing,
+    Image,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { auth, database } from "../services/connectionFirebase";
 import { checkConnectionLatency, measureDownloadSpeed } from "../utils/networkUtils";
@@ -23,8 +24,6 @@ const getStatusText = (ms: number | null) => {
     return "Instável";
 };
 
-
-
 export default function Dashboard() {
     const [nomeUsuario, setNomeUsuario] = useState("");
     const [loading, setLoading] = useState(true);
@@ -35,6 +34,7 @@ export default function Dashboard() {
     const user = auth.currentUser;
 
     const [rocketAnim] = useState(new Animated.Value(0));
+    const [spinAnim] = useState(new Animated.Value(0)); // Controle da borda giratória
 
     // CARREGAR HISTÓRICO
     useEffect(() => {
@@ -71,6 +71,9 @@ export default function Dashboard() {
 
     const iniciarAnimacaoFoguete = () => {
         rocketAnim.setValue(0);
+        spinAnim.setValue(0); // Zera o giro da borda
+
+        // 1. Animação do Foguete (Sobe, some, desce)
         Animated.sequence([
             Animated.timing(rocketAnim, { toValue: 0.1, duration: 300, useNativeDriver: true, easing: Easing.linear }),
             Animated.timing(rocketAnim, { toValue: 1, duration: 1200, useNativeDriver: true, easing: Easing.out(Easing.quad) }),
@@ -78,6 +81,14 @@ export default function Dashboard() {
             Animated.timing(rocketAnim, { toValue: 2, duration: 0, useNativeDriver: true }),
             Animated.spring(rocketAnim, { toValue: 0, friction: 8, tension: 15, useNativeDriver: true }),
         ]).start();
+
+        // 2. Animação da Borda Giratória (Gira 3 vezes cravadas no tempo de 2500ms)
+        Animated.timing(spinAnim, {
+            toValue: 3, 
+            duration: 2500,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true
+        }).start();
     };
 
     const realizarTestes = useCallback(async () => {
@@ -85,9 +96,12 @@ export default function Dashboard() {
         setIsTesting(true);
         setDownloadSpeed(null);
         setLatency(null);
+        
         iniciarAnimacaoFoguete();
 
+        // O tempo aqui é exatamente o tempo da animação do anel giratório
         await new Promise(resolve => setTimeout(resolve, 2500));
+        
         const tempo = await checkConnectionLatency();
         const speed = await measureDownloadSpeed();
 
@@ -97,7 +111,8 @@ export default function Dashboard() {
         if (speed > 0 && tempo !== -1) {
             await salvarNoHistorico(speed, tempo);
         }
-        setIsTesting(false);
+        
+        setIsTesting(false); // Quando vira false, a borda se "completa" na tela imediatamente
     }, [isTesting, salvarNoHistorico]);
 
     useEffect(() => {
@@ -142,10 +157,30 @@ export default function Dashboard() {
 
                 <View style={styles.content}>
                     <TouchableOpacity
-                        style={[styles.shieldCircle, isTesting && styles.shieldCircleActive]}
+                        style={styles.shieldCircleWrapper}
                         onPress={realizarTestes}
                         disabled={isTesting}
                     >
+                        {/* Anel Giratório original */}
+                        <Animated.View style={[
+                            StyleSheet.absoluteFillObject,
+                            {
+                                borderRadius: 80,
+                                borderWidth: isTesting ? 3 : 2, 
+                                borderTopColor: '#FF9500',
+                                borderRightColor: '#FF9500',
+                                // Quando está testando, removemos metade da borda
+                                borderBottomColor: isTesting ? 'transparent' : '#FF9500',
+                                borderLeftColor: isTesting ? 'transparent' : '#FF9500',
+                                transform: [{
+                                    rotate: spinAnim.interpolate({
+                                        inputRange: [0, 1, 2, 3],
+                                        outputRange: ['0deg', '360deg', '720deg', '1080deg']
+                                    })
+                                }]
+                            }
+                        ]} />
+
                         <Animated.View style={{
                             transform: [
                                 { translateY: rocketAnim.interpolate({ inputRange: [0, 0.1, 1, 2], outputRange: [0, 5, -600, 600] }) },
@@ -154,9 +189,20 @@ export default function Dashboard() {
                             ],
                             opacity: rocketAnim.interpolate({ inputRange: [0, 0.1, 0.8, 1, 1.2, 2], outputRange: [1, 1, 1, 0, 0, 1] })
                         }}>
-                            <Ionicons name="rocket" size={80} color={isTesting ? "#94A3B8" : "#FF9500"} />
+                            <Image 
+                                source={isTesting 
+                                    ? require('../../assets/images/rocket-animation.gif') 
+                                    : require('../../assets/images/rocket.png')
+                                } 
+                                style={{ 
+                                    width: 80, 
+                                    height: 80, 
+                                    tintColor: isTesting ? undefined : "#FF9500" 
+                                }} 
+                                resizeMode="contain"
+                            />
                         </Animated.View>
-                        {isTesting && <ActivityIndicator size="large" color="#FF9500" style={styles.loader} />}
+                        
                     </TouchableOpacity>
 
                     <Text style={styles.welcomeText}>Bem-vindo, {nomeUsuario}</Text>
@@ -167,7 +213,11 @@ export default function Dashboard() {
 
                 <View style={styles.infoGrid}>
                     <View style={styles.infoBox}>
-                        <MaterialCommunityIcons name="speedometer" size={24} color="#FF9500" />
+                        <Image 
+                            source={require('../../assets/images/speedtest.png')} 
+                            style={{ width: 28, height: 28, tintColor: "#FF9500" }} 
+                            resizeMode="contain"
+                        />
                         <Text style={styles.infoBoxLabel}>Download</Text>
                         <Text style={styles.infoBoxValue}>
                             {downloadSpeed !== null ? `${downloadSpeed} Mbps` : "..."}
@@ -175,10 +225,14 @@ export default function Dashboard() {
                     </View>
 
                     <View style={styles.infoBox}>
-                        <MaterialCommunityIcons
-                            name={latency !== null && latency < 200 ? "wifi-check" : "alert-circle"}
-                            size={24}
-                            color={latency !== null && latency < 200 ? "#22C55E" : "#FF9500"}
+                        <Image 
+                            source={require('../../assets/images/wifi-signal.png')} 
+                            style={{ 
+                                width: 28, 
+                                height: 28, 
+                                tintColor: latency !== null && latency < 200 ? "#22C55E" : "#FF9500" 
+                            }} 
+                            resizeMode="contain"
                         />
                         <Text style={styles.infoBoxLabel}>Latência</Text>
                         <Text style={[styles.infoBoxValue, { fontSize: 16, color: latency !== null && latency < 200 ? "#22C55E" : "#FF9500" }]}>
@@ -195,7 +249,6 @@ export default function Dashboard() {
                     <Text style={styles.refreshButtonText}>Atualizar Conexão</Text>
                 </TouchableOpacity>
 
-                {/* HISTÓRICO DENTRO DO SCROLLVIEW */}
                 <View style={styles.historySection}>
                     <Text style={styles.historyTitle}>Últimos Testes</Text>
                     {historico.length === 0 ? (
@@ -232,9 +285,10 @@ const styles = StyleSheet.create({
     dot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
     statusText: { color: '#FFF', fontSize: 10, fontWeight: 'bold' },
     content: { alignItems: 'center', justifyContent: 'center', marginBottom: 40 },
-    shieldCircle: { width: 160, height: 160, borderRadius: 80, backgroundColor: '#1E293B', justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: '#FF9500', marginBottom: 30, elevation: 10 },
-    shieldCircleActive: { borderColor: '#94A3B8' },
-    loader: { position: 'absolute' },
+    
+    // Wrapper para o círculo animado
+    shieldCircleWrapper: { width: 160, height: 160, borderRadius: 80, backgroundColor: '#1E293B', justifyContent: 'center', alignItems: 'center', marginBottom: 30, elevation: 10 },
+    
     welcomeText: { fontSize: 24, fontWeight: 'bold', color: '#FFF', marginBottom: 8 },
     infoText: { fontSize: 14, color: '#94A3B8', textAlign: 'center' },
     infoGrid: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 20 },
@@ -245,7 +299,6 @@ const styles = StyleSheet.create({
     refreshButtonText: { color: '#FFF', fontWeight: 'bold', marginLeft: 10, fontSize: 16 },
     footerText: { color: '#475569', textAlign: 'center', marginTop: 10, marginBottom: 20, fontSize: 12 },
     
-    // ESTILOS DO HISTÓRICO
     historySection: { marginTop: 10, marginBottom: 20 },
     historyTitle: { color: '#FFF', fontSize: 18, fontWeight: 'bold', marginBottom: 15 },
     historyItem: {

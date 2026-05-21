@@ -16,7 +16,7 @@ import {
 import { auth, database } from '../services/connectionFirebase';
 
 export default function RegisterUser() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [cellphone, setCellphone] = useState<string>("");
@@ -39,8 +39,7 @@ export default function RegisterUser() {
 
   const handleRegister = async () => {
     setMensagem("");
-    
-    // Validações básicas
+
     if (!name.trim() || !email.trim() || !password.trim()) {
       setMensagem("Por favor, preencha todos os campos obrigatórios.");
       return;
@@ -61,36 +60,24 @@ export default function RegisterUser() {
     setLoading(true);
 
     try {
-      // 1. Criar usuário no Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
       if (user) {
-        // 2. Salvar dados complementares no Realtime Database
-        // Adicionamos 'tipo' e 'plano_ativo' para o sistema de permissões
         await set(ref(database, `users/${user.uid}`), {
           uid: user.uid,
           name: name,
           cellphone: cellphone,
           email: email,
-          tipo: "cliente",       // Padrão: Todo novo registro é cliente
-          plano_ativo: "Nenhum", // Inicializa sem plano assinado
+          tipo: "cliente",
+          plano_ativo: "Nenhum",
           createdAt: new Date().toISOString(),
         });
       }
 
-      setMensagem("Conta criada com sucesso!");
-      
-      // Limpar campos
-      setName(""); 
-      setEmail(""); 
-      setCellphone(""); 
-      setPassword("");
-
-      // Navegar para Home após um curto delay para o usuário ler a mensagem
-      setTimeout(() => {
-        navigation.navigate('HomeScreen' as never);
-      }, 1500);
+      // ✅ Firebase já autentica o usuário ao criar a conta
+      // Redireciona direto para as Tabs sem precisar fazer login manual
+      navigation.replace('Tabs');
 
     } catch (error: any) {
       if (error.code === 'auth/email-already-in-use') {
@@ -99,30 +86,29 @@ export default function RegisterUser() {
         setMensagem("Erro ao criar conta. Tente novamente.");
         console.error("Erro no Registro:", error);
       }
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <TouchableOpacity 
-        style={styles.backButton} 
+      <TouchableOpacity
+        style={styles.backButton}
         onPress={() => navigation.goBack()}
       >
         <Ionicons name="arrow-back" size={28} color="#FF9500" />
       </TouchableOpacity>
 
-      <ScrollView 
-        contentContainerStyle={styles.scrollContainer} 
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>Criar Conta</Text>
         <Text style={styles.subtitle}>Junte-se à JumpNet hoje mesmo.</Text>
-        
+
         <TextInput
           style={styles.input}
           placeholder="Nome Completo"
@@ -155,13 +141,13 @@ export default function RegisterUser() {
           style={styles.input}
           placeholder="Senha (mín. 6 caracteres)"
           placeholderTextColor="#94A3B8"
-          secureTextEntry 
+          secureTextEntry
           value={password}
           onChangeText={setPassword}
         />
 
-        <TouchableOpacity 
-          style={[styles.button, loading && { opacity: 0.7 }]} 
+        <TouchableOpacity
+          style={[styles.button, loading && { opacity: 0.7 }]}
           onPress={handleRegister}
           activeOpacity={0.8}
           disabled={loading}
@@ -221,7 +207,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     alignItems: 'center',
     minHeight: 60,
-    justifyContent: 'center'
+    justifyContent: 'center',
   },
   buttonText: {
     color: '#FFFFFF',

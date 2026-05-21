@@ -4,7 +4,6 @@
     "slug": "MercadoFechado",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
     "scheme": "mercadofechado",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -22,8 +21,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "output": "static"
     },
     "plugins": [
       "expo-router",
@@ -37,6 +35,15 @@
           "dark": {
             "backgroundColor": "#000000"
           }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Ionicons.ttf",
+            "./assets/fonts/MaterialCommunityIcons.ttf"
+          ]
         }
       ]
     ],

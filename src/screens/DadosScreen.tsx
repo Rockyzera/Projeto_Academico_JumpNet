@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    Image,
     SafeAreaView,
     ScrollView,
     StyleSheet,
@@ -15,9 +16,12 @@ import {
 } from 'react-native';
 import { auth, database } from "../services/connectionFirebase";
 
+// Importando o PNG local para o ícone de plano (pode usar o do foguete ou outro de sua preferência)
+const planoIcon = require('../../assets/images/rocket.png'); 
+
 export default function DadosScreen() {
     const navigation = useNavigation<any>();
-    const [userData, setUserData] = useState({ nome: "", telefone: "" });
+    const [userData, setUserData] = useState({ nome: "", telefone: "", plano: "" });
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
     const user = auth.currentUser;
@@ -30,8 +34,9 @@ export default function DadosScreen() {
                 const data = snapshot.val();
                 if (data) {
                     setUserData({
-                        nome: data.name || "", 
-                        telefone: data.cellphone || ""
+                        nome: data.name || data.nome || "", 
+                        telefone: data.cellphone || "",
+                        plano: data.planoNome || "Nenhum plano ativo"
                     });
                 }
                 setLoading(false);
@@ -101,6 +106,19 @@ export default function DadosScreen() {
                     ) : (
                         <Text style={styles.value}>{userData.telefone || "Não informado"}</Text>
                     )}
+                </View>
+
+                {/* CAMPO DE PLANO ATUAL USANDO PNG LOCAL */}
+                <View style={[styles.infoCard, { borderColor: '#FF9500', borderWidth: 1.5, opacity: 0.9 }]}>
+                    <Text style={styles.label}>PLANO DE INTERNET ATUAL</Text>
+                    <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 10}}>
+                        <Image 
+                            source={planoIcon} 
+                            style={{ width: 24, height: 24, marginRight: 12, tintColor: '#FF9500' }} 
+                            resizeMode="contain"
+                        />
+                        <Text style={[styles.value, {fontWeight: 'bold', flex: 1}]}>{userData.plano}</Text>
+                    </View>
                 </View>
             </ScrollView>
         </SafeAreaView>
